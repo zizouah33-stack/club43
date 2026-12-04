@@ -3,11 +3,11 @@
   "functions": {
     "approve-member": {
       "hasChanged": false,
-      "hash": "2cc990c0ec6358a9ede7adcd83f6f72e6b3ce38e296fcac241a4347d1d6d7041"
+      "hash": "39ba8308d1f8f45757aecf3f43ff99e3d410891c73ba76891cd30f3ae2111233"
     },
     "manage-member": {
       "hasChanged": false,
-      "hash": "a3f6d2e9c0e011ba254a2ffb9d07afaccde4874ff88b5621059c99be3ec4d776"
+      "hash": "3ab2025f8c350e3db34d1f6d55fa0c0e929f0f0d33abebd66cc591b435323e29"
     },
     "reject-application": {
       "hasChanged": false,
