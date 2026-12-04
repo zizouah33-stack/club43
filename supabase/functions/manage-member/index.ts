@@ -31,6 +31,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PHONE = /^\+?[0-9 ]{8,20}$/;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const INTERESTS = ['علوم', 'تكنولوجيا', 'سياحة', 'ثقافة'];
+const MEMBER_ROLES = ['enrolled', 'member', 'honorary', 'presidency'];
 
 function sanitizeProfile(input: unknown): { values: Record<string, unknown> } | { error: string } {
   if (typeof input !== 'object' || input === null) return { error: 'invalid_request' };
@@ -72,6 +73,11 @@ function sanitizeProfile(input: unknown): { values: Record<string, unknown> } | 
       return { error: 'invalid_request' };
     }
     values.interests = interests;
+  }
+  if ('member_role' in source) {
+    const role = source.member_role;
+    if (typeof role !== 'string' || !MEMBER_ROLES.includes(role)) return { error: 'invalid_request' };
+    values.member_role = role;
   }
   if (Object.keys(values).length === 0) return { error: 'invalid_request' };
   return { values };

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { invokeAdminFunction } from '@/lib/edgeFunctions';
 import { renderMembershipCard, downloadCanvasPng, printCanvas } from '@/features/membershipCard/generator';
-import { MEMBER_ROLE_LABEL, type MemberRole } from '@/features/membershipCard/model';
+import { MEMBER_ROLE_LABEL, MEMBER_ROLE_OPTIONS, type MemberRole } from '@/features/membershipCard/model';
 
 type MemberProfile = {
   id: string;
@@ -128,6 +128,8 @@ export default function MemberProfilePage({ memberId }: { memberId: string }) {
   const [draftInterests, setDraftInterests] = useState<string[]>([]);
   const [draftBoolean, setDraftBoolean] = useState<boolean>(false);
   const [saving, setSaving] = useState(false);
+  const [editingRole, setEditingRole] = useState(false);
+  const [draftRole, setDraftRole] = useState<MemberRole>('enrolled');
   const [cardCanvas, setCardCanvas] = useState<HTMLCanvasElement | null>(null);
   const [generating, setGenerating] = useState(false);
   const [cardError, setCardError] = useState('');
@@ -226,6 +228,32 @@ export default function MemberProfilePage({ memberId }: { memberId: string }) {
     await load();
   };
 
+  const startEditRole = () => {
+    setNotice('');
+    setDraftRole(profile?.member_role ?? 'enrolled');
+    setEditingRole(true);
+  };
+
+  const saveRole = async () => {
+    if (!profile) return;
+    setSaving(true);
+    setNotice('');
+    const result = await invokeAdminFunction('manage-member', {
+      member_id: profile.id,
+      action: 'update_profile',
+      profile: { member_role: draftRole },
+    });
+    setSaving(false);
+    if (result.errorMessage) {
+      setError(result.errorMessage);
+      return;
+    }
+    setEditingRole(false);
+    setNotice('تم حفظ صفة العضو.');
+    setCardCanvas(null);
+    await load();
+  };
+
   if (loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-sand dark:bg-navy">
@@ -276,7 +304,29 @@ export default function MemberProfilePage({ memberId }: { memberId: string }) {
               <span className={`rounded-full px-3 py-1 font-bold ${profile.status === 'active' ? 'bg-teal/15 text-teal' : profile.status === 'suspended' ? 'bg-gold/25 text-navy' : 'bg-red-500/10 text-red-700'}`}>
                 {STATUS_LABEL[profile.status]}
               </span>
-              <span className="rounded-full bg-blue/10 px-3 py-1 font-bold text-blue">{MEMBER_ROLE_LABEL[profile.member_role] ?? profile.member_role}</span>
+              {editingRole ? (
+                <span className="inline-flex items-center gap-2 rounded-full bg-blue/10 px-3 py-1">
+                  <select
+                    value={draftRole}
+                    onChange={(event) => setDraftRole(event.target.value as MemberRole)}
+                    className="min-h-8 rounded-full border border-blue/40 bg-white px-2 text-xs font-bold text-blue dark:bg-navy"
+                    aria-label="صفة العضو"
+                  >
+                    {MEMBER_ROLE_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                  <button type="button" disabled={saving} onClick={() => void saveRole()} className="text-xs font-black text-teal disabled:opacity-60">حفظ</button>
+                  <button type="button" onClick={() => setEditingRole(false)} className="text-xs font-bold text-muted">إلغاء</button>
+                </span>
+              ) : (
+                <>
+                  <span className="rounded-full bg-blue/10 px-3 py-1 font-bold text-blue">{MEMBER_ROLE_LABEL[profile.member_role] ?? profile.member_role}</span>
+                  <button type="button" onClick={startEditRole} className="inline-flex items-center gap-1 text-xs font-bold text-blue print:hidden">
+                    <Pencil size={12} /> تعديل الصفة
+                  </button>
+                </>
+              )}
             </div>
           </div>
           <dl className="grid w-full gap-2 text-sm sm:w-auto sm:grid-cols-2">
