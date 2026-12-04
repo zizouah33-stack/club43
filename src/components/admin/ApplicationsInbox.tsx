@@ -6,6 +6,7 @@ import { invokeAdminFunction } from '@/lib/edgeFunctions';
 import ApplicationDrawer from '@/components/admin/ApplicationDrawer';
 import { ageFromIso } from '@/features/membership/schema';
 import { STATUS_BADGE, STATUS_LABEL, type Application, type ApplicationStatus } from '@/features/membership/types';
+import { MEMBER_ROLE_OPTIONS, type MemberRole } from '@/features/membershipCard/model';
 
 const PAGE_SIZE = 10;
 const COLUMNS =
@@ -55,6 +56,7 @@ export default function ApplicationsInbox() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
+  const [approveRole, setApproveRole] = useState<MemberRole>('member');
 
   const refreshPending = useCallback(() => {
     supabase
@@ -126,7 +128,7 @@ export default function ApplicationsInbox() {
     setBusy(true);
     const result =
       status === 'approved'
-        ? await invokeAdminFunction<{ membership_number?: string }>('approve-member', { application_id: row.id })
+        ? await invokeAdminFunction<{ membership_number?: string }>('approve-member', { application_id: row.id, member_role: approveRole })
         : await invokeAdminFunction<{ email_status?: string }>('reject-application', { application_id: row.id, reason: rejectionReason ?? '' });
     setBusy(false);
     if (result.errorMessage) {
@@ -341,7 +343,16 @@ export default function ApplicationsInbox() {
           onClose={() => setSelected(null)}
           onApprove={(row) => void review(row, 'approved', null)}
           onReject={(row) => setRejecting(row)}
-        />
+        >
+          <label className="block">
+            <span className="label">تصنيف العضوية</span>
+            <select value={approveRole} onChange={(event) => setApproveRole(event.target.value as MemberRole)} className="input mt-2">
+              {MEMBER_ROLE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </label>
+        </ApplicationDrawer>
       )}
 
       {rejecting && (

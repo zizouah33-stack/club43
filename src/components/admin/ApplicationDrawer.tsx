@@ -11,13 +11,14 @@ type Props = {
   onClose: () => void;
   onApprove: (application: Application) => void;
   onReject: (application: Application) => void;
+  children?: React.ReactNode;
 };
 
 const GENDER_LABEL: Record<string, string> = { male: 'ذكر', female: 'أنثى' };
 
 type DecisionEmail = { email_type: 'approval' | 'rejection'; status: 'sent' | 'failed'; created_at: string };
 
-export default function ApplicationDrawer({ application, busy, onClose, onApprove, onReject }: Props) {
+export default function ApplicationDrawer({ application, busy, onClose, onApprove, onReject, children }: Props) {
   const [decisionEmail, setDecisionEmail] = useState<DecisionEmail | null>(null);
   const [emailNote, setEmailNote] = useState('');
   const [resending, setResending] = useState(false);
@@ -160,13 +161,16 @@ export default function ApplicationDrawer({ application, busy, onClose, onApprov
         </div>
 
         {application.status === 'pending' && (
-          <footer className="grid grid-cols-2 gap-3 border-t border-navy/10 p-5 dark:border-white/10">
-            <button type="button" disabled={busy} onClick={() => onReject(application)} className="soft-button min-h-11 justify-center text-red-700 disabled:opacity-60">
-              <X size={16} /> رفض
-            </button>
-            <button type="button" disabled={busy} onClick={() => onApprove(application)} className="blue-button min-h-11 justify-center disabled:opacity-60">
-              <Check size={16} /> قبول
-            </button>
+          <footer className="space-y-3 border-t border-navy/10 p-5 dark:border-white/10">
+            {children}
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" disabled={busy} onClick={() => onReject(application)} className="soft-button min-h-11 justify-center text-red-700 disabled:opacity-60">
+                <X size={16} /> رفض
+              </button>
+              <button type="button" disabled={busy} onClick={() => onApprove(application)} className="blue-button min-h-11 justify-center disabled:opacity-60">
+                <Check size={16} /> قبول
+              </button>
+            </div>
           </footer>
         )}
       </aside>

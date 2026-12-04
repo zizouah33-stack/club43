@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, Pencil, Printer, X } from 'lucide-react';
+import { ArrowRight, Download, Pencil, Printer, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { invokeAdminFunction } from '@/lib/edgeFunctions';
+import { renderMembershipCard, downloadCanvasPng, printCanvas } from '@/features/membershipCard/generator';
+import { MEMBER_ROLE_LABEL, type MemberRole } from '@/features/membershipCard/model';
 
 type MemberProfile = {
   id: string;
@@ -26,6 +28,7 @@ type MemberProfile = {
   bylaws_accepted: boolean;
   application_submitted_at: string | null;
   status: 'active' | 'suspended' | 'expelled';
+  member_role: MemberRole;
   must_change_password: boolean;
   joined_at: string;
   updated_at: string;
@@ -125,6 +128,9 @@ export default function MemberProfilePage({ memberId }: { memberId: string }) {
   const [draftInterests, setDraftInterests] = useState<string[]>([]);
   const [draftBoolean, setDraftBoolean] = useState<boolean>(false);
   const [saving, setSaving] = useState(false);
+  const [cardCanvas, setCardCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [cardError, setCardError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -164,6 +170,24 @@ export default function MemberProfilePage({ memberId }: { memberId: string }) {
     void load();
   }, [load]);
 
+  const generateCard = async () => {
+    if (!profile) return;
+    setGenerating(true);
+    setCardError('');
+    try {
+      const canvas = await renderMembershipCard({
+        membership_number: profile.membership_number,
+        first_name: profile.first_name,
+        last_name: profile.last_name,
+      });
+      setCardCanvas(canvas);
+    } catch {
+      setCardError('تعذر توليد البطاقة. تحقق من الاتصال وحاول مرة أخرى.');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   const startEdit = (def: FieldDef) => {
     setNotice('');
     setEditingField(def.field);
@@ -198,6 +222,7 @@ export default function MemberProfilePage({ memberId }: { memberId: string }) {
     }
     setEditingField(null);
     setNotice('تم حفظ التعديل.');
+    setCardCanvas(null);
     await load();
   };
 
@@ -251,6 +276,7 @@ export default function MemberProfilePage({ memberId }: { memberId: string }) {
               <span className={`rounded-full px-3 py-1 font-bold ${profile.status === 'active' ? 'bg-teal/15 text-teal' : profile.status === 'suspended' ? 'bg-gold/25 text-navy' : 'bg-red-500/10 text-red-700'}`}>
                 {STATUS_LABEL[profile.status]}
               </span>
+              <span className="rounded-full bg-blue/10 px-3 py-1 font-bold text-blue">{MEMBER_ROLE_LABEL[profile.member_role] ?? profile.member_role}</span>
             </div>
           </div>
           <dl className="grid w-full gap-2 text-sm sm:w-auto sm:grid-cols-2">
@@ -367,6 +393,31 @@ export default function MemberProfilePage({ memberId }: { memberId: string }) {
               <dd className="mt-1 font-semibold text-navy dark:text-white">{profile.must_change_password ? 'يجب تغييرها عند أول دخول' : 'مُحدّثة'}</dd>
             </div>
           </dl>
+        </section>
+
+        <section className="soft-card p-6 print:break-inside-avoid">
+          <h2 className="text-lg font-black text-navy dark:text-white">البطاقة الرقمية</h2>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button type="button" disabled={generating} onClick={() => void generateCard()} className="blue-button min-h-11 disabled:opacity-60">
+              {generating ? 'جارٍ التوليد...' : 'توليد البطاقة'}
+            </button>
+            {cardCanvas && (
+              <>
+                <button type="button" onClick={() => downloadCanvasPng(cardCanvas, profile.membership_number)} className="soft-button min-h-11">
+                  <Download size={16} /> تنزيل PNG
+                </button>
+                <button type="button" onClick={() => printCanvas(cardCanvas, profile.membership_number)} className="soft-button min-h-11">
+                  <Printer size={16} /> طباعة البطاقة
+                </button>
+              </>
+            )}
+          </div>
+          {cardError && <p role="alert" className="error-text mt-3">{cardError}</p>}
+          {cardCanvas && (
+            <div className="mt-5 max-w-md overflow-hidden rounded-2xl shadow-lg">
+              <img src={cardCanvas.toDataURL('image/png')} alt={`بطاقة العضوية ${profile.membership_number}`} className="w-full" />
+            </div>
+          )}
         </section>
 
         <section className="soft-card p-6 print:break-inside-avoid">

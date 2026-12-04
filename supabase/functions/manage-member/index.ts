@@ -156,6 +156,11 @@ Deno.serve(async (req) => {
         .update({ status: nextStatus, updated_at: new Date().toISOString() })
         .eq('id', memberId);
       if (statusError) return json({ error: 'update_failed' }, 500);
+      const cardStatus = nextStatus === 'active' ? 'active' : 'revoked';
+      await admin
+        .from('membership_cards')
+        .update({ status: cardStatus, updated_at: new Date().toISOString() })
+        .eq('member_id', memberId);
     }
 
     await admin.from('audit_log').insert({

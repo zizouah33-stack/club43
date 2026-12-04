@@ -46,9 +46,11 @@ Deno.serve(async (req) => {
     const { data: caller } = await admin.from('admin_users').select('role').eq('user_id', callerId).maybeSingle();
     if (!caller || !['super_admin', 'admin'].includes(caller.role)) return json({ error: 'forbidden' }, 403);
 
-    const body = (await req.json().catch(() => null)) as { application_id?: string } | null;
+    const body = (await req.json().catch(() => null)) as { application_id?: string; member_role?: string } | null;
     const applicationId = body?.application_id ?? '';
     if (!UUID.test(applicationId)) return json({ error: 'invalid_request' }, 400);
+    const memberRole = body?.member_role ?? 'member';
+    if (!['enrolled', 'member', 'honorary', 'presidency'].includes(memberRole)) return json({ error: 'invalid_request' }, 400);
 
     const { data: prepared, error: prepareError } = await admin.rpc('prepare_membership_approval', {
       p_application: applicationId,
@@ -93,10 +95,11 @@ Deno.serve(async (req) => {
       createdHere = true;
     }
 
-    const { error: finalizeError } = await admin.rpc('finalize_membership_approval', {
+    const { error: finalizeError } = await admin.rpc('finalize_membership_approval_with_role', {
       p_application: applicationId,
       p_user: memberId,
       p_admin: callerId,
+      p_member_role: memberRole,
     });
     if (finalizeError) {
       if (createdHere) await admin.auth.admin.deleteUser(memberId);
