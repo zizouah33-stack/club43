@@ -17,6 +17,7 @@ import GalleryManager from '@/components/admin/GalleryManager';
 import SubmissionsReview from '@/components/admin/SubmissionsReview';
 import GalleryPage from '@/features/gallery/GalleryPage';
 import StaffAccountsPage from '@/components/admin/StaffAccountsPage';
+import HomepageAnnouncements from '@/components/HomepageAnnouncements';
 import { MembershipForm } from '@/features/membership/MembershipForm';
 import { SiteContentProvider } from '@/features/content/SiteContentProvider';
 import { useSiteText } from '@/features/content/useSiteText';
@@ -41,7 +42,7 @@ function EmptyState({ message }: { message: string }) {
 }
 
 function App() {
-  return <SiteContentProvider><BrowserRouter><ScrollProgress /><div className="min-h-screen bg-[#071629] text-[#F5F7FA]"><Navbar /><Routes><Route path="*" element={<PageRoutes />} /></Routes><Footer /></div></BrowserRouter></SiteContentProvider>;
+  return <SiteContentProvider><BrowserRouter><ScrollProgress /><div className="min-h-screen bg-[#071629] text-[#F5F7FA]"><Navbar /><Routes><Route path="*" element={<PageRoutes />} /></Routes><Footer /><HomepageAnnouncements /></div></BrowserRouter></SiteContentProvider>;
 }
 
 function PageRoutes() {
